@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<div class="top">
+  <div><h1>Detector de Drive</h1><div class="sub">Revisa la carpeta y procesa solo los PDF nuevos o modificados</div></div>
+  <form method="post" action="{{ url_for('revisar_drive') }}" class="inline">
+    <button class="btn primary" id="btn" {{ 'disabled' if det.corriendo }}>
+      {{ 'Revisando…' if det.corriendo else 'Revisar Drive ahora' }}</button>
+  </form>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <h2>Cómo decide el detector</h2>
+  <div class="steps">
+    <div class="step"><b>1. Detecta</b><span>PDF nuevos, modificados o con error previo.</span></div>
+    <div class="step"><b>2. Valida</b><span>La IA decide si el PDF es una póliza.</span></div>
+    <div class="step"><b>3. Extrae</b><span>Datos básicos en JSON: vigencia, prima, pago.</span></div>
+    <div class="step"><b>4. Calcula</b><span>Guarda en SQLite y genera el calendario de pagos.</span></div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px" id="caja-log" {% if not det.log and not det.corriendo %}hidden{% endif %}>
+  <h2>Actividad</h2>
+  <pre class="log" id="log">{{ det.log }}</pre>
+</div>
+
+<div class="card">
+  <h2>Documentos revisados</h2>
+  {% if docs %}
+  <div class="scroll"><table>
+    <tr><th>Archivo</th><th>Resultado</th><th>Modificado</th></tr>
+    {% for d in docs %}
+    <tr>
+      <td class="strong">{{ d.nombre }}</td>
+      <td>
+        {% if d.estado == 'procesada' %}<span class="badge b-ok">Póliza procesada</span>
+        {% elif d.estado == 'no_poliza' %}<span class="badge b-gray">No es póliza · se deja en Drive</span>
+        {% elif d.estado == 'sin_texto' %}<span class="badge b-warn">Sin texto (¿escaneado?)</span>
+        {% else %}<span class="badge b-bad">Error · se reintenta</span>{% endif %}
+      </td>
+      <td class="muted">{{ d.modificado|fecha }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+    <div class="empty">Todavía no se ha revisado la carpeta. Pulsa “Revisar Drive ahora”.</div>
+  {% endif %}
+</div>
+
+<script>
+  const corriendo = {{ 'true' if det.corriendo else 'false' }};
+  if (corriendo) {
+    const log = document.getElementById('log');
+    const timer = setInterval(async () => {
+      try {
+        const r = await (await fetch('{{ url_for("estado_drive") }}')).json();
+        log.textContent = r.log; log.scrollTop = log.scrollHeight;
+        if (!r.corriendo) { clearInterval(timer); location.reload(); }
+      } catch (e) {}
+    }, 1500);
+  }
+</script>
+{% endblock %}

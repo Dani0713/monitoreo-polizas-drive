@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<div class="top">
+  <div>
+    <div class="muted"><a href="{{ url_for('lista_polizas') }}">← Pólizas</a></div>
+    <h1>{{ p.nombre }}</h1>
+    <div class="sub">Póliza {{ p.numero_poliza or '—' }} · {{ p.aseguradora or '—' }}</div>
+  </div>
+  {% if p.dias_vigencia is not none %}
+  <form method="post" action="{{ url_for('aviso_vigencia', poliza_id=p.id) }}" class="inline">
+    <input type="hidden" name="next" value="{{ url_for('detalle_poliza', poliza_id=p.id) }}">
+    <button class="btn primary">Enviar aviso de vencimiento de la póliza</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="details">
+    <div><div class="l">Tipo de seguro</div><div class="v">{{ p.tipo_seguro or '—' }}</div></div>
+    <div><div class="l">Vigencia</div><div class="v">{{ p.vigencia_inicio|fecha }} – {{ p.vigencia_fin|fecha }}</div></div>
+    <div><div class="l">Prima total</div><div class="v">{{ p.prima_total|dinero }} {{ p.moneda or '' }}</div></div>
+    <div><div class="l">Estado</div><div class="v">
+      {% if p.vigente %}<span class="badge b-ok">Vigente · {{ p.dias_vigencia }} d restantes</span>
+      {% else %}<span class="badge b-gray">Vencida</span>{% endif %}</div></div>
+    <div><div class="l">Frecuencia de pago</div><div class="v">{{ (p.frecuencia_pago or '—')|capitalize }}</div></div>
+    <div><div class="l">Método de pago</div><div class="v">{{ p.forma_pago or '—' }}</div></div>
+    <div><div class="l">Pagos realizados</div><div class="v">{{ p.pagados }} de {{ p.total_pagos }}</div></div>
+    <div><div class="l">Regla de cálculo</div><div class="v">1 mes = 30 días</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Calendario de pagos</h2>
+  {% if pagos %}
+  <div class="scroll"><table>
+    <tr><th>Pago</th><th>Fecha de vencimiento</th><th>Estado</th><th class="num">Monto</th><th></th></tr>
+    {% for x in pagos %}
+    <tr>
+      <td class="strong">{{ x.numero_pago }} de {{ pagos|length }}</td>
+      <td>{{ x.fecha_vencimiento|fecha }}</td>
+      <td>
+        {% if x.estado == 'pagado' %}<span class="badge b-ok">Pagado</span>
+        {% elif x.estado == 'vencido' %}<span class="badge b-bad">{{ x.dias|cuando }}</span>
+        {% elif x.estado == 'proximo' %}<span class="badge b-warn">{{ x.dias|cuando }}</span>
+        {% else %}<span class="badge b-gray">{{ x.dias|cuando }}</span>{% endif %}
+      </td>
+      <td class="num">{{ x.monto|dinero }}</td>
+      <td><div class="acts">
+        {% if not x.pagado %}
+        <form method="post" action="{{ url_for('aviso_pago', pago_id=x.id) }}" class="inline">
+          <input type="hidden" name="next" value="{{ url_for('detalle_poliza', poliza_id=p.id) }}">
+          <button class="btn sm">Enviar aviso</button></form>
+        {% endif %}
+        <form method="post" action="{{ url_for('marcar_pago', pago_id=x.id) }}" class="inline">
+          <input type="hidden" name="valor" value="{{ 0 if x.pagado else 1 }}">
+          <input type="hidden" name="next" value="{{ url_for('detalle_poliza', poliza_id=p.id) }}">
+          <button class="btn sm">{{ 'Deshacer' if x.pagado else 'Marcar pagado' }}</button></form>
+      </div></td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+    <div class="empty">No se generó calendario: faltan la vigencia, la prima o la frecuencia de pago.</div>
+  {% endif %}
+</div>
+{% endblock %}

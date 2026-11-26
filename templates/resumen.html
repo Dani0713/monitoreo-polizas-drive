@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<div class="top">
+  <div>
+    <h1>Resumen</h1>
+    <div class="sub">{{ hoy|fecha }} · avisos {{ aviso_dias }} días antes de cada vencimiento</div>
+  </div>
+  <form method="post" action="{{ url_for('avisos_del_dia') }}" class="inline">
+    <input type="hidden" name="next" value="{{ url_for('resumen') }}">
+    <button class="btn primary">Enviar avisos de hoy por correo</button>
+  </form>
+</div>
+
+<div class="grid kpis">
+  <div class="card kpi"><div class="n">{{ n_polizas }}</div><div class="l">Pólizas detectadas</div></div>
+  <div class="card kpi"><div class="n">{{ por_cobrar|dinero }}</div><div class="l">Por cobrar (pendiente)</div></div>
+  <div class="card kpi warn"><div class="n">{{ n_proximos }}</div><div class="l">Vencen en {{ aviso_dias }} días</div></div>
+  <div class="card kpi bad"><div class="n">{{ n_vencidos }}</div><div class="l">Pagos vencidos</div></div>
+</div>
+
+<div class="grid two">
+  <div class="card">
+    <h2>Requieren atención</h2>
+    {% if atencion %}
+    <div class="scroll"><table>
+      <tr><th>Cliente</th><th>Póliza</th><th>Vence</th><th class="num">Monto</th><th></th></tr>
+      {% for p in atencion %}
+      <tr>
+        <td class="strong">{{ p.nombre }}</td>
+        <td class="muted">{{ p.numero_poliza }}</td>
+        <td>{{ p.fecha_vencimiento|fecha }}<br>
+            <span class="badge {{ 'b-bad' if p.estado == 'vencido' else 'b-warn' }}">{{ p.dias|cuando }}</span></td>
+        <td class="num">{{ p.monto|dinero }}</td>
+        <td><div class="acts">
+          <form method="post" action="{{ url_for('aviso_pago', pago_id=p.id) }}" class="inline">
+            <input type="hidden" name="next" value="{{ url_for('resumen') }}">
+            <button class="btn sm">Avisar</button></form>
+          <form method="post" action="{{ url_for('marcar_pago', pago_id=p.id) }}" class="inline">
+            <input type="hidden" name="valor" value="1"><input type="hidden" name="next" value="{{ url_for('resumen') }}">
+            <button class="btn sm">Pagado</button></form>
+        </div></td>
+      </tr>
+      {% endfor %}
+    </table></div>
+    <p style="margin:14px 0 0"><a href="{{ url_for('lista_pagos') }}">Ver todos los pagos →</a></p>
+    {% else %}
+      <div class="empty">Sin pagos pendientes por atender.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Documentos en Drive</h2>
+    {% set total = docs|length %}
+    {% if total %}
+    <div class="stack">
+      <i style="width: {{ 100 * conteo.procesada / total }}%"></i>
+      <i style="width: {{ 100 * conteo.no_poliza / total }}%"></i>
+      <i style="width: {{ 100 * conteo.otros / total }}%"></i>
+    </div>
+    <div class="legend">
+      <div><span><span class="dot" style="background:var(--accent)"></span>Pólizas procesadas</span><b>{{ conteo.procesada }}</b></div>
+      <div><span><span class="dot" style="background:#cbd5e1"></span>No son pólizas</span><b>{{ conteo.no_poliza }}</b></div>
+      <div><span><span class="dot" style="background:var(--bad)"></span>Sin texto o con error</span><b>{{ conteo.otros }}</b></div>
+    </div>
+    <p class="muted" style="margin:14px 0 0">Lo que no es póliza se deja en Drive sin analizarse.</p>
+    <p style="margin:10px 0 0"><a href="{{ url_for('drive') }}">Abrir el detector →</a></p>
+    {% else %}
+      <div class="empty">Aún no se ha revisado la carpeta.<br><a href="{{ url_for('drive') }}">Ir al detector</a></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

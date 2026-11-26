@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block contenido %}
+<div class="top">
+  <div><h1>Pagos</h1><div class="sub">Calendario calculado con la regla de 30 días por mes</div></div>
+  <form method="post" action="{{ url_for('avisos_del_dia') }}" class="inline">
+    <input type="hidden" name="next" value="{{ url_for('lista_pagos', filtro=filtro) }}">
+    <button class="btn primary">Enviar avisos de hoy por correo</button>
+  </form>
+</div>
+
+<div class="chips">
+  {% for clave, nombre in [('pendientes','Pendientes'),('proximos','Próximos ' ~ aviso_dias ~ ' días'),('vencidos','Vencidos'),('pagados','Pagados'),('todos','Todos')] %}
+    <a class="chip {{ 'on' if filtro == clave }}" href="{{ url_for('lista_pagos', filtro=clave) }}">{{ nombre }} · {{ conteos[clave] }}</a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  {% if pagos %}
+  <div class="scroll"><table>
+    <tr><th>Cliente</th><th>Póliza</th><th>Pago</th><th>Vencimiento</th><th>Estado</th><th class="num">Monto</th><th></th></tr>
+    {% for p in pagos %}
+    <tr>
+      <td class="strong"><a href="{{ url_for('detalle_poliza', poliza_id=p.poliza_id) }}">{{ p.nombre }}</a></td>
+      <td class="muted">{{ p.numero_poliza }}</td>
+      <td>{{ p.numero_pago }}</td>
+      <td>{{ p.fecha_vencimiento|fecha }}</td>
+      <td>
+        {% if p.estado == 'pagado' %}<span class="badge b-ok">Pagado</span>
+        {% elif p.estado == 'vencido' %}<span class="badge b-bad">{{ p.dias|cuando }}</span>
+        {% elif p.estado == 'proximo' %}<span class="badge b-warn">{{ p.dias|cuando }}</span>
+        {% else %}<span class="badge b-gray">{{ p.dias|cuando }}</span>{% endif %}
+      </td>
+      <td class="num">{{ p.monto|dinero }}</td>
+      <td><div class="acts">
+        {% if not p.pagado %}
+        <form method="post" action="{{ url_for('aviso_pago', pago_id=p.id) }}" class="inline">
+          <input type="hidden" name="next" value="{{ url_for('lista_pagos', filtro=filtro) }}">
+          <button class="btn sm">Enviar aviso</button></form>
+        {% endif %}
+        <form method="post" action="{{ url_for('marcar_pago', pago_id=p.id) }}" class="inline">
+          <input type="hidden" name="valor" value="{{ 0 if p.pagado else 1 }}">
+          <input type="hidden" name="next" value="{{ url_for('lista_pagos', filtro=filtro) }}">
+          <button class="btn sm">{{ 'Deshacer' if p.pagado else 'Marcar pagado' }}</button></form>
+      </div></td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+    <div class="empty">No hay pagos en esta vista.</div>
+  {% endif %}
+</div>
+{% endblock %}

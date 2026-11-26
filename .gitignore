@@ -1,4 +1,16 @@
+# Llaves y configuración privada
 credentials.json
+.env
+
+# Datos de clientes y resultados generados
 estado_polizas.json
+polizas.db
+demo.db
+resultados_json/
+
+# Entorno de Python
+.venv/
 venv/
 __pycache__/
+*.pyc
+
